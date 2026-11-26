@@ -1,0 +1,15 @@
+/* Mantine styles sit in the `mantine` layer, above Tailwind's preflight and below utilities. */
+@layer theme, base, mantine, components, utilities;
+@import "tailwindcss";
+
+/* Theme toggle icon (components/ThemeToggle.tsx): one SVG that morphs between a sun and a moon. */
+.theme-icon :is(.theme-icon-core, .theme-icon-bite, .theme-icon-rays) {
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+  transition: transform 400ms ease, opacity 300ms ease;
+}
+/* Light mode: small sun core, bite moved off the disc, rays shown. */
+[data-mantine-color-scheme="light"] .theme-icon .theme-icon-core { transform: scale(0.5); }
+[data-mantine-color-scheme="light"] .theme-icon .theme-icon-bite { transform: translate(8px, -8px); }
+/* Dark mode: full disc with a crescent bite, rays folded away. */
+[data-mantine-color-scheme="dark"] .theme-icon .theme-icon-rays { opacity: 0; transform: rotate(45deg) scale(0.5); }
