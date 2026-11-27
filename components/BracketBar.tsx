@@ -6,7 +6,8 @@ import { Num } from "./Num";
 import { useI18n } from "./I18nProvider";
 import { brackets, yearInterest } from "@/lib/interest";
 import { formatAmount, formatCompact, formatRate } from "@/lib/format";
-import { accentShade } from "@/lib/theme";
+import { accentShade, COMPLEMENTS } from "@/lib/theme";
+import { useAccent } from "./Providers";
 import type { Account } from "@/lib/types";
 
 const pct = (value: number, scale: number) => `${Math.min(100, Math.max(0, (value / scale) * 100))}%`;
@@ -26,14 +27,6 @@ function shadeForRate(rate: number, rates: number[]) {
 const CURSOR_GAP = 24;
 
 /**
- * Diagonal "/////" hatching on the highlighted segment (hovered directly, or via its rate label).
- * Fine, tightly packed lines (1px every 3px) in the segment's text color at 50%, so they show on
- * both light and dark shades.
- */
-const HATCH =
-  "[background-image:repeating-linear-gradient(135deg,color-mix(in_srgb,currentColor_50%,transparent)_0_1px,transparent_1px_3px)]";
-
-/**
  * Horizontal stacked bar of the account's brackets (solid), with the balance drawn
  * on top as an outlined, unfilled bar. Every bar on the page uses the same `scale`.
  */
@@ -45,6 +38,7 @@ export function BracketBar({ account, scale }: { account: Account; scale: number
   // Step under the mouse, so its rate label above the bar can be highlighted too.
   const [hovered, setHovered] = useState<string | null>(null);
   const { t } = useI18n();
+  const { accent } = useAccent();
 
   return (
     // Only the bar itself takes up layout height, so it centers on the row like the other columns.
@@ -57,13 +51,16 @@ export function BracketBar({ account, scale }: { account: Account; scale: number
           .map((b, i) => (
             <span
               key={i}
-              className="absolute bottom-0.5 origin-bottom-left -rotate-[30deg] text-[11px] whitespace-nowrap transition-colors"
+              className="absolute bottom-0.5 origin-bottom-left -rotate-[30deg] rounded px-1.5 py-0.5 text-[11px] leading-none whitespace-nowrap transition-colors"
               onMouseEnter={() => setHovered(b.id)}
               onMouseLeave={() => setHovered(null)}
               style={{
                 left: pct((b.from + Math.min(b.to ?? scale, scale)) / 2, scale),
-                // Hovered step: link color (brand blue, lighter in dark mode) and bold.
-                color: hovered === b.id ? "var(--mantine-color-anchor)" : undefined,
+                // Hovered step: a chip in its segment's complementary color behind the text, and bold.
+                // (The padding is always there, so the label doesn't shift when the chip appears.)
+                backgroundColor: hovered === b.id ? COMPLEMENTS[accent] : undefined,
+                // Black text on the chip, so it stays readable in dark mode (light mode's text is already black).
+                color: hovered === b.id ? "#000" : undefined,
                 fontWeight: hovered === b.id ? 700 : 500,
               }}
             >
@@ -98,27 +95,25 @@ export function BracketBar({ account, scale }: { account: Account; scale: number
               </div>
             }
           >
-            {/* backgroundColor (not the `background` shorthand) so the hover hatching can add a background-image;
-                color sets the hatching's currentColor. */}
+            {/* Highlighted segment (hovered directly, or via its rate label) turns the accent's complementary color. */}
             <div
-              className={`absolute inset-y-1.5 border-r border-white/60 ${hovered === b.id ? HATCH : ""}`}
+              className="absolute inset-y-1.5 border-r border-white/60 transition-colors"
               onMouseEnter={() => setHovered(b.id)}
               onMouseLeave={() => setHovered(null)}
               style={{
                 left: pct(b.from, scale),
                 width: pct(end - b.from, scale),
-                backgroundColor: accentShade(shade),
-                color: accentShade(8),
+                backgroundColor: hovered === b.id ? COMPLEMENTS[accent] : accentShade(shade),
               }}
             />
           </Tooltip.Floating>
         );
       })}
-      {/* Balance: same scale, outlined only so the brackets stay visible beneath. */}
+      {/* Balance: same scale, dashed outline only, so the brackets show beneath. */}
       <div
         aria-label={`${t("balance")} ${formatAmount(account.balance)}`}
-        className="pointer-events-none absolute inset-y-0 left-0 rounded-sm border-2 border-dashed"
-        style={{ width: pct(account.balance, scale), borderColor: "var(--mantine-color-text)" }}
+        className="pointer-events-none absolute inset-y-0 left-0 rounded-sm border-2 border-dashed border-current"
+        style={{ width: pct(account.balance, scale), color: "var(--mantine-color-text)" }}
       />
       </div>
     </div>

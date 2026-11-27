@@ -28,6 +28,18 @@ export const ACCENTS = [
 ] as const satisfies readonly { key: string; label: MessageKey }[];
 
 export type Accent = (typeof ACCENTS)[number]["key"];
+
+/**
+ * Highlight for a hovered bar segment: a mid-tone pastel on the opposite side of the color wheel
+ * from the accent (hue + 180°), so it stands out from every shade of the accent's bars.
+ */
+export const COMPLEMENTS: Record<Accent, string> = {
+  sky: "#e3a77c", // blue → peach orange
+  sage: "#d58fb9", // green → pink
+  crimson: "#79c3c2", // red → teal
+  lavender: "#b9cf84", // purple → yellow-green
+  amber: "#83abd9", // yellow/orange → blue
+};
 export const DEFAULT_ACCENT: Accent = "sky";
 export const isAccent = (v: unknown): v is Accent => ACCENTS.some((a) => a.key === v);
 

@@ -52,40 +52,66 @@ export function StepEditor({ steps, balance, frequency, readOnly = false, onChan
       </div>
       {steps.map((step, i) => {
         const next = steps[i + 1];
-        const outOfOrder = i > 0 && step.from <= steps[i - 1].from;
+        // "Up to" is edited here, but stored as the next step's "from" (the last step has no upper bound).
+        const outOfOrder = next !== undefined && next.from <= step.from;
         const bracket = byStep.get(step.id);
+        const rateField = (
+          <NumericField
+            aria-label={t("ratePerYear")}
+            size="xs"
+            value={step.rate}
+            {...fieldMode}
+            min={0}
+            allowNegative={false}
+            decimalScale={2}
+            fixedDecimalScale
+            step={0.25}
+            // Read-only shows "2.25%"; while editing, the % sits outside the box.
+            suffix={readOnly ? "%" : undefined}
+            className={readOnly ? undefined : "min-w-0 flex-1"}
+            onNumberChange={(rate) => update(step.id, { rate })}
+          />
+        );
         return (
           <div key={step.id} className={`grid grid-cols-2 items-start gap-2 ${COLUMNS}`}>
-            <NumericField
-              aria-label={t("from")}
-              size="xs"
-              value={step.from}
-              disabled={!readOnly && i === 0}
-              {...fieldMode}
-              min={0}
-              allowNegative={false}
-              thousandSeparator=","
-              decimalScale={2}
-              error={outOfOrder ? t("mustBeAbove") : undefined}
-              onNumberChange={(from) => update(step.id, { from })}
-              onBlur={commitOrder}
-            />
-            <Text size="xs" className="pt-1.5">
-              {next ? <Num value={next.from} /> : t("andAbove")}
+            <Text size="xs" className="pt-1.5 tabular-nums" aria-label={t("from")}>
+              <Num value={step.from} />
             </Text>
-            <NumericField
-              aria-label={t("ratePerYear")}
-              size="xs"
-              value={step.rate}
-              {...fieldMode}
-              min={0}
-              allowNegative={false}
-              decimalScale={2}
-              fixedDecimalScale
-              step={0.25}
-              suffix="%"
-              onNumberChange={(rate) => update(step.id, { rate })}
-            />
+            {next && readOnly ? (
+              // Read-only: same look as "From" (2 decimals, smaller decimal digits).
+              <Text size="xs" className="pt-1.5 tabular-nums" aria-label={t("upTo")}>
+                <Num value={next.from} />
+              </Text>
+            ) : next ? (
+              <NumericField
+                aria-label={t("upTo")}
+                size="xs"
+                value={next.from}
+                {...fieldMode}
+                min={0}
+                allowNegative={false}
+                thousandSeparator=","
+                decimalScale={2}
+                fixedDecimalScale
+                error={outOfOrder ? t("mustBeAbove") : undefined}
+                onNumberChange={(to) => update(next.id, { from: to })}
+                onBlur={commitOrder}
+              />
+            ) : (
+              <Text size="xs" className="pt-1.5">
+                {t("andAbove")}
+              </Text>
+            )}
+            {readOnly ? (
+              rateField
+            ) : (
+              <div className="flex items-center gap-1.5">
+                {rateField}
+                <Text size="xs" aria-hidden>
+                  %
+                </Text>
+              </div>
+            )}
             <Text size="xs" c="dimmed" className="pt-1.5 text-right tabular-nums" aria-label={t("balanceInStep")}>
               <Num value={bracket?.portion ?? 0} />
             </Text>
